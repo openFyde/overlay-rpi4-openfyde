@@ -1,3 +1,4 @@
 chromiumos:features/selinux
 rpi4:base
 openfyde:base
+fydroid:arm64/arcpp-tm
