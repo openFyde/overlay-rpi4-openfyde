@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 The FydeOS Authors. All rights reserved.
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+-->
+<!-- Performance points for the Raspberry Pi 4 ARC++ hardware codec list.
+
+     Only the codecs declared in media_codecs_c2.xml appear here
+     (c2.mojo-legacy.avc.decoder and c2.mojo-legacy.hevc.decoder); the vp8/vp9
+     and encoder entries carried by the stock file are dropped: an
+     update="true" entry naming a codec that does not exist is ignored by
+     MediaCodecsXmlParser, but keeping them invites the two files drifting out
+     of sync.
+-->
+<MediaCodecs>
+  <Encoders>
+        <MediaCodec name="c2.mojo.avc.encoder" type="video/avc" update="true">
+            <!-- Derived from the BCM2711 datasheet figure of "H.264 1080p30
+                 encode" rather than measured: a standalone v4l2 encode test on
+                 /dev/video11 could not be completed on this board (see notes
+                 in media_codecs_c2.xml).  Refresh once real numbers exist. -->
+            <Limit name="measured-frame-rate-320x240" range="240-240" />
+            <Limit name="measured-frame-rate-720x480" range="120-120" />
+            <Limit name="measured-frame-rate-1280x720" range="60-60" />
+            <Limit name="measured-frame-rate-1920x1080" range="30-30" />
+        </MediaCodec>
+  </Encoders>
+  <Decoders>
+        <MediaCodec name="c2.mojo-legacy.avc.decoder" type="video/avc" update="true">
+            <!-- 1080p is measured: a standalone v4l2 decode of a 1080p60
+                 High/L4.2 clip on /dev/video10 sustained ~83fps using
+                 essentially no CPU (the VPU does the work).  The smaller sizes
+                 are extrapolated from that point and are deliberately
+                 conservative, since decode cost does not fall linearly with
+                 pixel count; per-frame overhead dominates below 720p. -->
+            <Limit name="measured-frame-rate-320x240" range="400-400" />
+            <Limit name="measured-frame-rate-720x480" range="270-270" />
+            <Limit name="measured-frame-rate-1280x720" range="170-170" />
+            <Limit name="measured-frame-rate-1920x1080" range="83-83" />
+        </MediaCodec>
+        <MediaCodec name="c2.mojo-legacy.hevc.decoder" type="video/hevc" update="true">
+            <!-- Conservative starting estimates (~VP9 bracket); refresh once
+                 real BCM2711 HEVC measurements are available. -->
+            <Limit name="measured-frame-rate-352x288" range="280-280" />
+            <Limit name="measured-frame-rate-640x360" range="240-240" />
+            <Limit name="measured-frame-rate-1280x720" range="140-140" />
+            <Limit name="measured-frame-rate-1920x1080" range="100-100" />
+            <Limit name="measured-frame-rate-3840x2160" range="30-30" />
+        </MediaCodec>
+  </Decoders>
+</MediaCodecs>

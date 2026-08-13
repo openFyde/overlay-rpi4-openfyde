@@ -21,7 +21,7 @@ disable_overscan=1
 dtparam=audio=on
 cma_lwm=16
 cma_hwm=32
-gpu_mem=64
+gpu_mem=128
 
 # Display mode
 # Defaulting to "kms" mode for better graphics performance, it

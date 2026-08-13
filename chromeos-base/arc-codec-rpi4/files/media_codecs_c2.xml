@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 The FydeOS Authors. All rights reserved.
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+-->
+<!-- Raspberry Pi 4 (BCM2711) ARC++ hardware codec list.
+
+     Unlike the Pi 5 (BCM2712), this SoC exposes *two* video decoders to Linux:
+
+       * H.264 / MJPEG, stateful, via the VideoCore VPU.  Kernel driver
+         "bcm2835-codec" (drivers/staging/vc04_services/bcm2835-codec/),
+         /dev/video10, symlinked to /dev/video-dec0.  VIDIOC_ENUM_FMT reports
+         OUTPUT formats H264 and MJPG and a single CAPTURE format, NV12.
+       * HEVC, stateless.  Kernel driver "rpi-hevc-dec", /dev/video19,
+         symlinked to /dev/video-dec1.  OUTPUT S265
+         (V4L2_PIX_FMT_HEVC_SLICE), CAPTURE NC12 (V4L2_PIX_FMT_NV12_COL128).
+
+     There is no VP8/VP9 hardware decoder, so those c2.mojo-legacy entries stay
+     omitted: advertising a codec the V4L2 devices do not enumerate makes
+     Android route requests over the ARC mojo bridge to Chrome, where
+     VideoDecoderPipeline::Initialize() rejects the config, leaves its internal
+     decoder_ null, and then crashes the GPU process on the following Reset()
+     (video_decoder_pipeline.cc:866).  Android falls back to the AOSP software
+     decoders in /apex/com.android.media.swcodec instead, which is correct.
+
+     BCM2711 also has a hardware H.264 *encoder*: bcm2835-codec-encode on
+     /dev/video11, symlinked to /dev/video-enc0, CAPTURE formats H264 and MJPG.
+     fydroid supports the c2.mojo.avc.encoder bridge, so it is declared below.
+     Its limits are the stock ARC ones unchanged, which already describe
+     1080p30 (blocks-per-second 244800 = 120*68*30) and so happen to match the
+     BCM2711 datasheet figure of "H.264 1080p30 encode" exactly.
+
+     The .secure variants are omitted for lack of any protected-content path
+     on this board.
+
+     The HEVC entry is kept byte-identical to the stock ARC list.  The kernel
+     driver's own bounds are wider (HEVC_D_MIN/MAX_WIDTH/HEIGHT = 16/4096), so
+     the stock limits are a safe subset.
+
+     The H.264 limits below come from the driver's own advertised capabilities
+     on this board:
+
+       VIDIOC_ENUM_FRAMESIZES  stepwise 32x32 - 1920x1920, step 2x2
+       V4L2_CID_MPEG_VIDEO_H264_LEVEL    4.0   (read-only)
+       V4L2_CID_MPEG_VIDEO_H264_PROFILE  High  (read-only)
+
+     max size is capped at 1920x1088 rather than the driver's 1920x1920: that
+     is the largest real H.264 frame at level 4.0 (8160 macroblocks) and keeps
+     the entry a subset of what the hardware advertises.  blocks-per-second is
+     1080p60 (120*68*60 = 489600), matching the BCM2711 datasheet figure of
+     "H.264 1080p60 decode"; a standalone v4l2 decode of a 1080p60 clip on this
+     board measured ~83fps, so 60fps is comfortably within reach.
+-->
+<MediaCodecs>
+    <Encoders>
+        <MediaCodec name="c2.mojo.avc.encoder" type="video/avc">
+            <Limit name="size" min="160x128" max="1920x1088" />
+            <Limit name="alignment" value="2x2" />
+            <Limit name="block-size" value="16x16" />
+            <Limit name="blocks-per-second" range="1-244800" />
+            <Limit name="bitrate" range="1-60000000" />
+            <!-- Artificial limit of GpuArcVideoEncodeAccelerator -->
+            <Limit name="concurrent-instances" max="8" />
+            <Limit name="performance-point-1280x720" range="30-30" />
+        </MediaCodec>
+    </Encoders>
+    <Decoders>
+        <MediaCodec name="c2.mojo-legacy.avc.decoder" type="video/avc" >
+            <Limit name="size" min="64x64" max="1920x1088" />
+            <Limit name="alignment" value="2x2" />
+            <Limit name="block-size" value="16x16" />
+            <Limit name="blocks-per-second" min="1" max="489600" />
+            <Limit name="bitrate" range="1-60000000" />
+            <Limit name="concurrent-instances" max="8" />
+            <Limit name="performance-point-1920x1080" range="60-60" />
+            <Feature name="adaptive-playback" />
+        </MediaCodec>
+        <MediaCodec name="c2.mojo-legacy.hevc.decoder" type="video/hevc" >
+            <Limit name="size" min="64x64" max="4096x2304" />
+            <Limit name="alignment" value="2x2" />
+            <Limit name="block-size" value="16x16" />
+            <Limit name="blocks-per-second" min="1" max="2073600" />
+            <Limit name="bitrate" range="1-60000000" />
+            <Limit name="concurrent-instances" max="8" />
+            <Limit name="performance-point-3840x2160" range="30-30" />
+            <Feature name="adaptive-playback" />
+        </MediaCodec>
+    </Decoders>
+</MediaCodecs>
