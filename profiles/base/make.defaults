@@ -1,2 +1,9 @@
 USE="${USE} tpm -tpm2_simulator -tpm2 -vtpm_proxy -tpm2_simulator_manufacturer"
 USE="${USE} tpm_insecure_fallback"
+
+# Ship /usr/share/raspberry-boot (chromeos-base/raspberry-bootloader-update) so
+# switch_root.sh can refresh the device tree, dt overlays and boot firmware on
+# the EFI partition during an OTA. Without this the payload is absent and an
+# update installs a new kernel against the DT the image was first flashed with.
+# Inherited by overlay-rpi5-openfyde via its profile parent.
+USE="${USE} ota_update_boot_firmware"
